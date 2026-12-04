@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  getAccessToken,
-  getApiBaseUrl,
-  setAccessToken,
-} from "@/lib/auth";
+import { getAccessToken, getApiBaseUrl, setAccessToken } from "@/lib/auth";
 
 type AuthUser = {
   id: string;
@@ -38,8 +34,6 @@ async function refreshAccessToken(apiBaseUrl: URL) {
 
   return refreshRequest;
 }
-
-
 
 export default function ProtectedPage() {
   const router = useRouter();
@@ -195,14 +189,14 @@ export default function ProtectedPage() {
     }
 
     const data = await response.json();
-    console.log(data.response.docs[0].identifier)
+    console.log(data.response.docs[0].identifier);
     return data.response?.docs ?? [];
   };
 
   const logout = async () => {
     try {
       const response = await fetch(new URL("/logout", getApiBaseUrl()), {
-        method: 'POST',
+        method: "POST",
         credentials: "include",
       });
 
@@ -242,92 +236,104 @@ export default function ProtectedPage() {
           </button>
         </header>
 
-        <section className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 shadow-md">
-          <label
-            htmlFor="movie-search"
-            className="mb-2 block text-sm font-medium text-white/80"
-          >
-            Search films
-          </label>
-          <input
-            id="movie-search"
-            type="text"
-            placeholder="Search for movies..."
-            onChange={(e) => {
-              const query = e.target.value.trim();
-              if (query.length > 2) {
-                searchMovies(query)
-                  .then((results) => {
-                    setSearchResults(results);
-                  })
-                  .catch(() => {
-                    setSearchResults([]);
-                  });
-              } else {
-                setSearchResults([]);
-              }
-            }}
-            className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-white/40 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30"
-          />
+        {identifier ? (
+          " "
+        ) : (
+          <section className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 shadow-md">
+            <label
+              htmlFor="movie-search"
+              className="mb-2 block text-sm font-medium text-white/80"
+            >
+              Search films
+            </label>
+            <input
+              id="movie-search"
+              type="text"
+              placeholder="Search for movies..."
+              onChange={(e) => {
+                const query = e.target.value.trim();
+                if (query.length > 2) {
+                  searchMovies(query)
+                    .then((results) => {
+                      setSearchResults(results);
+                    })
+                    .catch(() => {
+                      setSearchResults([]);
+                    });
+                } else {
+                  setSearchResults([]);
+                }
+              }}
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white placeholder:text-white/40 outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/30"
+            />
 
-          <div className="mt-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">
-                Available films
-              </h2>
-              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/70">
-                {searchResults.length} results
-              </span>
+            <div className="mt-6">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-white">
+                  Available films
+                </h2>
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/70">
+                  {searchResults.length} results
+                </span>
+              </div>
+
+              {searchResults.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-8 text-center text-sm text-white/50">
+                  Start typing at least 3 characters to see available films.
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {searchResults.map((movie) => (
+                    <article
+                      key={movie.identifier}
+                      className="group overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400/30 hover:bg-white/[0.08]"
+                      onClick={() => {
+                        console.log(
+                          "Clicked movie:",
+                          movie.title,
+                          movie.identifier,
+                        );
+                        setIdentifier(movie.identifier);
+                      }}
+                    >
+                      <div className="aspect-video w-full overflow-hidden bg-black/50 p-2">
+                        <img
+                          src={`https://archive.org/services/img/${movie.identifier}`}
+                          alt={movie.title || "Film poster"}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full rounded-md object-contain transition duration-300 group-hover:scale-[1.02]"
+                        />
+                      </div>
+                      <div className="p-4">
+                        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-white">
+                          {movie.title || "Untitled"}
+                        </h3>
+                        <p className="mt-2 text-sm text-white/70">
+                          <span className="font-medium text-white/80">
+                            Creator:
+                          </span>{" "}
+                          {Array.isArray(movie.creator)
+                            ? movie.creator.join(", ")
+                            : movie.creator || "Unknown"}
+                        </p>
+                        <p className="mt-1 text-sm text-white/70">
+                          <span className="font-medium text-white/80">
+                            Date:
+                          </span>{" "}
+                          {movie.date || "N/A"}
+                        </p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
-
-            {searchResults.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-8 text-center text-sm text-white/50">
-                Start typing at least 3 characters to see available films.
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {searchResults.map((movie) => (
-                  <article
-                    key={movie.identifier}
-                    className="group overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400/30 hover:bg-white/[0.08]"
-                    onClick={() => {
-                      console.log("Clicked movie:", movie.title, movie.identifier);
-                      setIdentifier(movie.identifier);
-                    }}
-                  >
-                    <div className="aspect-video w-full overflow-hidden bg-black/50 p-2">
-                      <img
-                        src={`https://archive.org/services/img/${movie.identifier}`}
-                        alt={movie.title || "Film poster"}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full rounded-md object-contain transition duration-300 group-hover:scale-[1.02]"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="line-clamp-2 text-base font-semibold leading-snug text-white">
-                        {movie.title || "Untitled"}
-                      </h3>
-                      <p className="mt-2 text-sm text-white/70">
-                        <span className="font-medium text-white/80">Creator:</span>{" "}
-                        {Array.isArray(movie.creator)
-                          ? movie.creator.join(", ")
-                          : movie.creator || "Unknown"}
-                      </p>
-                      <p className="mt-1 text-sm text-white/70">
-                        <span className="font-medium text-white/80">Date:</span>{" "}
-                        {movie.date || "N/A"}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
+          </section>
+        )}
         <section>
           {identifier && (
-            <div className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 shadow-md">
+            <div className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 shadow-md h-screen z-99">
               <h2 className="text-xl font-bold text-white">Selected Film</h2>
               <p className="text-white/70">Identifier: {identifier}</p>
               {videoLoading && (
